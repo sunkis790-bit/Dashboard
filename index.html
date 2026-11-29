@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SUN Application</title>
+<meta name="description" content="비밀번호로 잠근 개인 가계부">
+<meta name="theme-color" content="#6a4cb0">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="가계부">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="styles.css?v=14">
+</head>
+<body class="locked">
+
+<!-- 로그인 화면: 로그인 전에는 이것만 보입니다 -->
+<section class="lock" id="auth" aria-label="로그인 화면">
+  <div class="lock-card">
+    <div class="lock-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3.8 7.6h13.4a3 3 0 0 1 3 3v6.2a2.8 2.8 0 0 1-2.8 2.8H6.6a2.8 2.8 0 0 1-2.8-2.8z"/>
+        <path d="M3.8 7.6V6.4a2 2 0 0 1 2-2h9.4"/>
+        <circle cx="16.6" cy="13.8" r="1.15" fill="currentColor" stroke="none"/>
+      </svg>
+    </div>
+    <h2 class="lock-title">SUN Application</h2>
+    <p class="lock-sub">아이디와 비밀번호로 들어갑니다</p>
+
+    <form id="auth-form" autocomplete="on" novalidate>
+      <label class="sr-only" for="auth-id">아이디</label>
+      <div class="pw-field">
+        <input id="auth-id" name="username" type="text" inputmode="text" autocomplete="username"
+               autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next"
+               placeholder="아이디" aria-describedby="auth-error">
+      </div>
+      <label class="sr-only" for="auth-pw">비밀번호</label>
+      <div class="pw-field pw-gap">
+        <input id="auth-pw" name="password" type="password" inputmode="text" autocomplete="current-password"
+               autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"
+               placeholder="비밀번호 (6자 이상)" aria-describedby="auth-error">
+        <button class="pw-eye" id="pw-eye" type="button" aria-label="비밀번호 보기">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2.2 12S5.8 5.8 12 5.8 21.8 12 21.8 12 18.2 18.2 12 18.2 2.2 12 2.2 12Z"/>
+            <circle cx="12" cy="12" r="2.9"/>
+          </svg>
+        </button>
+      </div>
+      <p class="pw-error" id="auth-error" role="alert" aria-live="polite"></p>
+      <button class="pw-go" id="auth-go" type="submit">로그인</button>
+    </form>
+
+    <p class="lock-note" id="auth-note"></p>
+  </div>
+</section>
+
+<!-- 가계부 본문: 잠금이 풀린 뒤에만 보입니다 -->
+<div class="app-shell" id="app" hidden>
+
+  <header class="appbar">
+    <div class="appbar-in">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3.8 7.6h13.4a3 3 0 0 1 3 3v6.2a2.8 2.8 0 0 1-2.8 2.8H6.6a2.8 2.8 0 0 1-2.8-2.8z"/>
+            <path d="M3.8 7.6V6.4a2 2 0 0 1 2-2h9.4"/>
+            <circle cx="16.6" cy="13.8" r="1.15" fill="currentColor" stroke="none"/>
+          </svg>
+        </span>
+        <div>
+          <h1 id="app-title">가계부</h1>
+          <p class="stamp" id="who"></p>
+        </div>
+      </div>
+      <div class="appbar-actions">
+        <button class="homebtn" id="homeBtn" hidden type="button" aria-label="홈으로">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 10.5 12 4l8 6.5"/>
+            <path d="M6.2 9.8V19a1 1 0 0 0 1 1h9.6a1 1 0 0 0 1-1V9.8"/>
+          </svg>
+          <span>홈으로</span>
+        </button>
+        <button class="homebtn" id="signupBtn" hidden type="button">회원가입</button>
+        <button class="install" id="installBtn" hidden type="button">홈 화면에 추가</button>
+        <button class="lockbtn" id="logoutBtn" type="button" aria-label="로그아웃" title="로그아웃">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 5.5h3.2a2.3 2.3 0 0 1 2.3 2.3v8.4a2.3 2.3 0 0 1-2.3 2.3H14"/>
+            <path d="M9.5 8.5 6 12l3.5 3.5"/>
+            <path d="M6 12h8"/>
+          </svg>
+          <span>로그아웃</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+
+    <!-- 6남 선교회 홈: 게시판·가계부 두 링크만 보입니다 -->
+    <section class="view" id="view-home" aria-label="홈" hidden>
+      <div class="hub">
+        <button class="hub-card" id="hub-board" type="button">
+          <span class="hub-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H18a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6.5A1.5 1.5 0 0 1 5 18.5z"/>
+              <path d="M8.4 8.6h7.2M8.4 12h7.2M8.4 15.4h4.4"/>
+            </svg>
+          </span>
+          <span class="hub-tx">
+            <b>모임방 게시판</b>
+            <i>모임 날짜 · 출석인원 · 내용 기록</i>
+          </span>
+          <span class="hub-go" aria-hidden="true">›</span>
+        </button>
+
+        <button class="hub-card" id="hub-ledger" type="button">
+          <span class="hub-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3.8 7.6h13.4a3 3 0 0 1 3 3v6.2a2.8 2.8 0 0 1-2.8 2.8H6.6a2.8 2.8 0 0 1-2.8-2.8z"/>
+              <path d="M3.8 7.6V6.4a2 2 0 0 1 2-2h9.4"/>
+              <circle cx="16.6" cy="13.8" r="1.15" fill="currentColor" stroke="none"/>
+            </svg>
+          </span>
+          <span class="hub-tx">
+            <b>가계부</b>
+            <i>수입 · 지출 내역과 월 요약</i>
+          </span>
+          <span class="hub-go" aria-hidden="true">›</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 모임방 게시판 -->
+    <section class="view" id="view-board" aria-label="모임방 게시판" hidden>
+
+      <article class="card">
+        <h2><span id="post-form-title" class="pf-title">새 모임 기록</span> <span id="post-form-mode"></span></h2>
+        <form id="post-form" autocomplete="off" novalidate>
+          <div class="post-row">
+            <label class="fld"><span>모임 날짜</span>
+              <input id="post-date" type="date">
+            </label>
+            <label class="fld"><span>출석인원</span>
+              <input id="post-attendance" type="text" placeholder="예: 12명" aria-label="출석인원">
+            </label>
+          </div>
+
+          <label class="fld"><span>모임 내용</span>
+            <textarea id="post-content" class="post-content" rows="6"
+              placeholder="모임에서 나눈 이야기, 공지, 기도제목 등을 자유롭게 적어 주세요."></textarea>
+          </label>
+
+          <p class="cfg-err" id="post-err" role="alert"></p>
+
+          <div class="post-actions">
+            <button class="btn ghost hide" id="post-cancel" type="button">취소</button>
+            <button class="btn primary" id="post-save" type="submit">저장</button>
+          </div>
+        </form>
+      </article>
+
+      <div class="post-head">
+        <h2>모임 기록 <span id="post-count"></span></h2>
+      </div>
+      <div class="post-list" id="post-list"></div>
+    </section>
+
+    <section class="view" id="view-ledger" aria-label="가계부" hidden>
+
+      <div id="ledger-body">
+
+        <div class="lg-head">
+          <div class="month-nav">
+            <button class="icon-btn" id="month-prev" type="button" aria-label="이전 달">‹</button>
+            <input class="month" id="month" type="month" aria-label="기준 월">
+            <button class="icon-btn" id="month-next" type="button" aria-label="다음 달">›</button>
+          </div>
+        </div>
+
+        <button class="btn primary add-wide" id="entry-add-top" type="button">＋ 내역 추가</button>
+
+        <div class="kpis" id="lg-summary"></div>
+
+        <article class="card">
+          <h2>카테고리별 지출 <span id="lg-cat-total"></span></h2>
+          <div id="lg-cat-wrap"></div>
+        </article>
+
+        <article class="card">
+          <h2>내역 <span id="lg-count"></span></h2>
+
+          <div class="filters">
+            <div class="seg" id="type-filter" role="group" aria-label="구분 필터">
+              <button type="button" data-type="all" class="on">전체</button>
+              <button type="button" data-type="expense">지출</button>
+              <button type="button" data-type="income">수입</button>
+            </div>
+            <select class="sel" id="cat-filter" aria-label="분류 필터">
+              <option value="">분류 전체</option>
+            </select>
+            <input class="search" id="lg-search" type="search" placeholder="제목·메모 검색" aria-label="제목·메모 검색">
+          </div>
+
+          <div class="lg-tools">
+            <span class="lg-range" id="lg-range"></span>
+            <button class="mini" id="sort-toggle" type="button">최신순 ↓</button>
+          </div>
+
+          <ul class="lg-list" id="lg-list"></ul>
+        </article>
+
+      </div>
+
+      <button class="fab" id="entry-add" type="button" aria-label="내역 추가">＋</button>
+    </section>
+
+    <p class="foot" id="foot"></p>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- 내역 입력·수정 -->
+  <div class="modal hide" id="entry-modal" role="dialog" aria-modal="true" aria-labelledby="entry-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="entry-title">내역 추가</h2>
+        <button class="icon-btn" id="entry-close" type="button" aria-label="닫기">✕</button>
+      </div>
+      <form id="entry-form" autocomplete="off" novalidate>
+        <div class="seg seg-type" id="entry-type" role="group" aria-label="지출/수입">
+          <button type="button" data-type="expense" class="on">지출</button>
+          <button type="button" data-type="income">수입</button>
+        </div>
+
+        <label class="fld amount"><span>금액</span>
+          <div class="amount-box">
+            <input id="entry-amount" type="text" inputmode="numeric" placeholder="0" enterkeyhint="next" aria-label="금액">
+            <span class="unit">원</span>
+          </div>
+        </label>
+
+        <label class="fld"><span>날짜</span><input id="entry-date" type="date"></label>
+
+        <div class="fld">
+          <span class="fld-label">분류</span>
+          <div class="chips" id="cat-chips" role="group" aria-label="자주 쓰는 분류"></div>
+          <input id="entry-category" list="cat-list" placeholder="분류 (직접 입력 가능)" aria-label="분류">
+        </div>
+
+        <label class="fld"><span>내용</span>
+          <input id="entry-name" placeholder="점심 김치찌개">
+        </label>
+
+        <div class="fld">
+          <span class="fld-label">결제수단</span>
+          <div class="chips" id="pay-chips" role="group" aria-label="결제수단"></div>
+          <input id="entry-pay" list="pay-list" placeholder="결제수단 (직접 입력 가능)" aria-label="결제수단">
+        </div>
+
+        <label class="fld"><span>메모 <em>선택</em></span>
+          <input id="entry-memo" placeholder="메모">
+        </label>
+
+        <p class="cfg-err" id="entry-err" role="alert"></p>
+
+        <div class="modal-actions sticky" id="entry-actions">
+          <button class="btn ghost danger hide" id="entry-del" type="button">삭제</button>
+          <button class="btn primary" id="entry-save" type="submit">저장</button>
+        </div>
+        <div class="modal-actions sticky hide" id="entry-confirm">
+          <button class="btn ghost" id="confirm-no" type="button">취소</button>
+          <button class="btn danger" id="confirm-yes" type="button">정말 삭제</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <datalist id="cat-list"></datalist>
+  <datalist id="pay-list"></datalist>
+
+  <!-- 새 아이디 만들기: 정해진 관리자 계정으로 로그인했을 때만 엽니다 -->
+  <div class="modal hide" id="signup-modal" role="dialog" aria-modal="true" aria-labelledby="signup-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="signup-title">새 아이디 만들기</h2>
+        <button class="icon-btn" id="signup-close" type="button" aria-label="닫기">✕</button>
+      </div>
+      <form id="signup-form" autocomplete="off" novalidate>
+        <label class="fld"><span>새 아이디</span>
+          <input id="signup-id" type="text" inputmode="text" autocapitalize="off" autocorrect="off"
+                 spellcheck="false" placeholder="영문·숫자와 . _ - 로 2~32자" aria-describedby="signup-err">
+        </label>
+        <label class="fld"><span>비밀번호</span>
+          <input id="signup-pw" type="password" autocomplete="new-password" placeholder="6자 이상">
+        </label>
+        <p class="cfg-err" id="signup-err" role="alert"></p>
+        <p class="signup-done" id="signup-done" hidden></p>
+        <div class="modal-actions">
+          <button class="btn ghost" id="signup-cancel" type="button">닫기</button>
+          <button class="btn primary" id="signup-go" type="submit">계정 만들기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="ledger-api.js?v=14"></script>
+<script src="board-api.js?v=14"></script>
+<script src="app.js?v=14"></script>
+</body>
+</html>
