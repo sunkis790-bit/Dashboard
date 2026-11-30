@@ -1,12 +1,12 @@
 /* 가계부 오프라인 캐시 */
-const CACHE = "ledger-dashboard-v15";
+const CACHE = "ledger-dashboard-v16";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=15",
-  "./app.js?v=15",
-  "./ledger-api.js?v=15",
-  "./board-api.js?v=15",
+  "./styles.css?v=16",
+  "./app.js?v=16",
+  "./ledger-api.js?v=16",
+  "./board-api.js?v=16",
   "./manifest.webmanifest",
   "./icon.svg",
   "./icon-192.png",

@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="가계부">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="styles.css?v=15">
+<link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body class="locked">
 
@@ -150,10 +150,50 @@
             </label>
           </div>
 
-          <label class="fld"><span>모임 내용</span>
-            <textarea id="post-content" class="post-content" rows="6"
-              placeholder="모임에서 나눈 이야기, 공지, 기도제목 등을 자유롭게 적어 주세요."></textarea>
-          </label>
+          <div class="fld">
+            <span class="fld-label">모임 내용</span>
+            <div class="editor" id="post-editor">
+              <div class="ed-bar" id="post-toolbar" role="toolbar" aria-label="글자 서식">
+                <div class="ed-grp">
+                  <select class="ed-sel ed-sel-font" id="ed-font" aria-label="글꼴">
+                    <option value="gothic">고딕</option>
+                    <option value="myeongjo">명조</option>
+                    <option value="round">둥근</option>
+                    <option value="mono">고정폭</option>
+                  </select>
+                  <select class="ed-sel ed-sel-size" id="ed-size" aria-label="글자 크기">
+                    <option value="15">보통</option>
+                    <option value="12">작게</option>
+                    <option value="18">크게</option>
+                    <option value="22">제목</option>
+                  </select>
+                </div>
+                <div class="ed-grp">
+                  <button class="ed-btn ed-b" type="button" data-cmd="bold" aria-label="굵게" aria-pressed="false">B</button>
+                  <button class="ed-btn ed-i" type="button" data-cmd="italic" aria-label="기울임" aria-pressed="false">I</button>
+                  <button class="ed-btn ed-u" type="button" data-cmd="underline" aria-label="밑줄" aria-pressed="false">U</button>
+                  <button class="ed-btn" type="button" data-cmd="list" aria-label="글머리 기호 목록" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                      <path d="M9 6.5h11M9 12h11M9 17.5h11"/>
+                      <circle cx="4.4" cy="6.5" r="1.35" fill="currentColor" stroke="none"/>
+                      <circle cx="4.4" cy="12" r="1.35" fill="currentColor" stroke="none"/>
+                      <circle cx="4.4" cy="17.5" r="1.35" fill="currentColor" stroke="none"/>
+                    </svg>
+                  </button>
+                </div>
+                <div class="ed-grp ed-colors" role="group" aria-label="글자 색">
+                  <button class="ed-color on" type="button" data-color="#2e2a3b" style="--c:#2e2a3b" aria-label="검정"></button>
+                  <button class="ed-color" type="button" data-color="#c0392b" style="--c:#c0392b" aria-label="빨강"></button>
+                  <button class="ed-color" type="button" data-color="#2f6fb0" style="--c:#2f6fb0" aria-label="파랑"></button>
+                  <button class="ed-color" type="button" data-color="#2e8b57" style="--c:#2e8b57" aria-label="초록"></button>
+                  <button class="ed-color" type="button" data-color="#7a4cb0" style="--c:#7a4cb0" aria-label="보라"></button>
+                </div>
+              </div>
+              <div class="ed-area" id="post-content" contenteditable="true" role="textbox"
+                   aria-multiline="true" aria-label="모임 내용" data-empty="true"
+                   data-placeholder="모임에서 나눈 이야기, 공지, 기도제목 등을 자유롭게 적어 주세요."></div>
+            </div>
+          </div>
 
           <p class="cfg-err" id="post-err" role="alert"></p>
 
@@ -309,8 +349,8 @@
   </div>
 </div>
 
-<script src="ledger-api.js?v=15"></script>
-<script src="board-api.js?v=15"></script>
-<script src="app.js?v=15"></script>
+<script src="ledger-api.js?v=16"></script>
+<script src="board-api.js?v=16"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>

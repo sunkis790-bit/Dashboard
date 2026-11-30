@@ -1015,34 +1015,261 @@ function bdDateLabel(iso) {
   return d.year ? d.year + "년 " + d.day : d.day;
 }
 
-/* ── 입력칸: 내용이 늘면 같이 커지고, 너무 길면 스크롤 ── */
-function bdAutoGrow() {
-  const t = $("post-content");
-  if (!t) return;
-  const MAX = 460;
-  t.style.height = "auto";
-  const h = Math.max(t.scrollHeight, 200);
-  t.style.height = Math.min(h, MAX) + "px";
-  t.style.overflowY = h > MAX ? "auto" : "hidden";
+/* ── 모임 내용: 서식 편집기(contenteditable + 툴바) ──
+   툴바 버튼을 누를 때 선택 영역이 날아가지 않게, 누르는 순간의 기본 동작을 막고
+   마지막 선택 위치(edRange)를 기억했다가 되살립니다. */
+const ED_FONTS = {
+  gothic: "sans-serif",
+  myeongjo: '"Nanum Myeongjo", "Noto Serif KR", serif',
+  round: '"SF Pro Rounded", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif',
+  mono: 'ui-monospace, "Droid Sans Mono", "Courier New", monospace'
+};
+const ED_DEFAULT_SIZE = 15;
+const ED = { bound: false, range: null };
+
+function edEl() { return $("post-content"); }
+
+function edHasFocus() {
+  const el = edEl();
+  return !!(el && document.activeElement === el);
+}
+
+function edInEditor(node) {
+  const el = edEl();
+  if (!el || !node) return false;
+  return node === el || el.contains(node);
+}
+
+function edRemember() {
+  const el = edEl();
+  const sel = window.getSelection ? window.getSelection() : null;
+  if (!el || !sel || !sel.rangeCount) return;
+  const r = sel.getRangeAt(0);
+  if (edInEditor(r.commonAncestorContainer)) ED.range = r.cloneRange();
+}
+
+function edFocusArea() {
+  const el = edEl();
+  if (!el) return;
+  try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (e2) {} }
+}
+
+function edRestore() {
+  edFocusArea();
+  if (!ED.range) return false;
+  const sel = window.getSelection ? window.getSelection() : null;
+  if (!sel) return false;
+  try {
+    sel.removeAllRanges();
+    sel.addRange(ED.range);
+    return true;
+  } catch (e) { return false; }
+}
+
+function edText() {
+  const el = edEl();
+  if (!el) return "";
+  const raw = el.innerText !== undefined ? el.innerText : el.textContent;
+  return String(raw || "").replace(/\u200b/g, "").trim();
+}
+
+function edSyncEmpty() {
+  const el = edEl();
+  if (el) el.dataset.empty = edText() ? "false" : "true";
+}
+
+function edSyncToolbar() {
+  const state = cmd => { try { return document.queryCommandState(cmd); } catch (e) { return false; } };
+  const set = (cmd, on) => {
+    document.querySelectorAll('[data-cmd="' + cmd + '"]').forEach(b => {
+      b.classList.toggle("on", !!on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  };
+  set("bold", state("bold"));
+  set("italic", state("italic"));
+  set("underline", state("underline"));
+  set("list", state("insertUnorderedList"));
+}
+
+function edSyncColor(hex) {
+  document.querySelectorAll(".ed-color").forEach(b => b.classList.toggle("on", b.dataset.color === hex));
+}
+
+function edExec(cmd, value) {
+  try { document.execCommand(cmd, false, value === undefined ? null : String(value)); } catch (e) {}
+}
+
+/* 굵게·기울임·밑줄·목록·글꼴·색: 브라우저 기본 명령을 span 스타일 형태로 씁니다. */
+function edRun(cmd, value) {
+  if (!edEl()) return;
+  edRestore();
+  try { document.execCommand("styleWithCSS", false, true); } catch (e) {}
+  edExec(cmd, value);
+  edRemember();
+}
+
+/* 크기: fontSize 명령은 <font size="7">을 만들기 때문에, 바로 span + px로 바꿉니다. */
+function edApplySize(px) {
+  const el = edEl();
+  const size = Number(px);
+  if (!el || !(size >= 8 && size <= 40)) return;
+  edRestore();
+  const sel = window.getSelection ? window.getSelection() : null;
+  if (!sel || !sel.rangeCount) return;
+  const collapsed = sel.isCollapsed;
+  try { document.execCommand("styleWithCSS", false, false); } catch (e) {}
+  try { document.execCommand("fontSize", false, "7"); } catch (e) {}
+  try { document.execCommand("styleWithCSS", false, true); } catch (e) {}
+  const fonts = el.querySelectorAll('font[size="7"]');
+  if (!fonts.length) {
+    /* 명령이 안 먹은 경우(목록 안 등)에는 선택 영역을 직접 span으로 감춥니다. */
+    if (!collapsed) {
+      const range = sel.getRangeAt(0);
+      const span = document.createElement("span");
+      span.style.fontSize = size + "px";
+      try { range.surroundContents(span); } catch (e) {
+        try { span.appendChild(range.extractContents()); range.insertNode(span); } catch (e2) { return; }
+      }
+      const nr = document.createRange();
+      nr.selectNodeContents(span);
+      sel.removeAllRanges();
+      sel.addRange(nr);
+    }
+    edRemember();
+    return;
+  }
+  Array.prototype.forEach.call(fonts, f => {
+    const span = document.createElement("span");
+    span.style.fontSize = size + "px";
+    while (f.firstChild) span.appendChild(f.firstChild);
+    if (f.parentNode) f.parentNode.replaceChild(span, f);
+    if (collapsed) {
+      /* 빈 span 안으로 커서를 넣어, 이어서 치는 글자가 그 크기로 들어가게 합니다. */
+      try {
+        const r = document.createRange();
+        r.selectNodeContents(span);
+        r.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(r);
+      } catch (e) {}
+    }
+  });
+  edRemember();
+}
+
+/* 내용 넣기·비우기 (예전 일반 텍스트 글도 줄바꿈이 살아 있게) */
+function edSetHtml(raw) {
+  const el = edEl();
+  if (!el) return;
+  const api = bdApi();
+  el.innerHTML = api && api.contentToHtml ? api.contentToHtml(raw) : lgEsc(raw).replace(/\n/g, "<br>");
+  ED.range = null;
+  $("ed-font").value = "gothic";
+  $("ed-size").value = String(ED_DEFAULT_SIZE);
+  edSyncColor("#2e2a3b");
+  edSyncEmpty();
+  edSyncToolbar();
+}
+
+function edClear() { edSetHtml(""); }
+
+function edGetHtml() {
+  const el = edEl();
+  if (!el) return "";
+  const api = bdApi();
+  const raw = el.innerHTML || "";
+  return api && api.sanitizeHtml ? api.sanitizeHtml(raw) : lgEsc(raw);
+}
+
+function edInit() {
+  if (ED.bound) return;
+  const bar = $("post-toolbar");
+  const area = edEl();
+  if (!bar || !area) return;
+  ED.bound = true;
+  try { document.execCommand("styleWithCSS", false, true); } catch (e) {}
+
+  /* 버튼을 누를 때 포커스·선택이 날아가지 않게 기본 동작을 막습니다.
+     (select는 펼쳐야 하므로 그대로 둡니다) */
+  ["pointerdown", "mousedown"].forEach(ev => {
+    bar.addEventListener(ev, e => {
+      const b = e.target && e.target.closest ? e.target.closest("button") : null;
+      if (b) { e.preventDefault(); edRemember(); }
+    });
+  });
+
+  bar.addEventListener("click", e => {
+    const b = e.target && e.target.closest ? e.target.closest("button") : null;
+    if (!b) return;
+    e.preventDefault();
+    const cmd = b.dataset.cmd;
+    if (b.dataset.color) {
+      edRun("foreColor", b.dataset.color);
+      edSyncColor(b.dataset.color);
+    } else if (cmd === "bold" || cmd === "italic" || cmd === "underline") {
+      edRun(cmd);
+    } else if (cmd === "list") {
+      edRun("insertUnorderedList");
+    } else {
+      return;
+    }
+    edSyncEmpty();
+    edSyncToolbar();
+  });
+
+  $("ed-font").addEventListener("change", e => {
+    const stack = ED_FONTS[e.target.value];
+    if (stack) edRun("fontName", stack);
+    edSyncEmpty();
+  });
+
+  $("ed-size").addEventListener("change", e => {
+    edApplySize(e.target.value);
+    edSyncEmpty();
+  });
+
+  area.addEventListener("input", () => { edSyncEmpty(); edSyncToolbar(); });
+  area.addEventListener("keyup", edRemember);
+  area.addEventListener("mouseup", edRemember);
+  area.addEventListener("touchend", edRemember);
+  area.addEventListener("focus", edRemember);
+  document.addEventListener("selectionchange", () => { if (edHasFocus() || edInEditor((window.getSelection() || {}).anchorNode)) edRemember(); });
+
+  /* 붙여 넣기는 정리한 서식만 넣습니다. */
+  area.addEventListener("paste", e => {
+    const dt = e.clipboardData;
+    if (!dt) return;
+    e.preventDefault();
+    const api = bdApi();
+    const html = dt.getData("text/html");
+    const text = dt.getData("text/plain");
+    if (html && api && api.sanitizeHtml) edExec("insertHTML", api.sanitizeHtml(html));
+    else edExec("insertText", text);
+    edSyncEmpty();
+    edRemember();
+  });
+
+  edClear();
 }
 
 function bdResetForm() {
   BD.editing = null;
   $("post-date").value = lgToday();
   $("post-attendance").value = "";
-  $("post-content").value = "";
+  edClear();
   $("post-form-title").textContent = "새 모임 기록";
   $("post-form-mode").textContent = "";
   $("post-cancel").classList.add("hide");
   $("post-save").textContent = "저장";
   $("post-err").textContent = "";
-  bdAutoGrow();
 }
 
 function bdInit() {
   if (!BD.bound) { bdBind(); BD.bound = true; }
+  edInit();
   if (!$("post-date").value) $("post-date").value = lgToday();
-  bdAutoGrow();
+  edSyncEmpty();
   if (bdReady()) { bdLoad(); return; }
   BD.loaded = true;
   BD.error = "로그인이 필요해요. 다시 로그인해 주세요.";
@@ -1109,13 +1336,19 @@ function bdRender() {
     const badge = att
       ? '<span class="post-badge">' + lgEsc(/^출석/.test(att) ? att : "출석 " + att) + '</span>'
       : "";
-    const body = (r.content || "").trim();
+    const raw = String(r.content || "");
+    const body = raw.trim();
+    const api = bdApi();
+    const rich = !!(body && api && api.contentIsHtml && api.contentIsHtml(body));
+    const bodyHtml = body
+      ? (api && api.contentToHtml ? api.contentToHtml(body) : lgEsc(body))
+      : "(내용 없음)";
     return '<article class="post-card" data-id="' + lgEsc(r.id) + '">' +
       '<div class="post-top">' +
         '<span class="post-when"><b>' + lgEsc(d.day) + '</b>' + (d.year ? '<em>' + lgEsc(d.year) + '년</em>' : '') + '</span>' +
         badge +
       '</div>' +
-      '<div class="post-body' + (body ? '' : ' empty-body') + '">' + (body ? lgEsc(body) : '(내용 없음)') + '</div>' +
+      '<div class="post-body' + (rich ? ' rich' : '') + (body ? '' : ' empty-body') + '">' + bodyHtml + '</div>' +
       '<div class="post-tools">' +
         '<button class="mini" type="button" data-act="edit">수정</button>' +
         '<button class="mini danger" type="button" data-act="del">삭제</button>' +
@@ -1135,13 +1368,12 @@ function bdStartEdit(id) {
   BD.editing = row.id;
   $("post-date").value = row.meeting_date || lgToday();
   $("post-attendance").value = row.attendance || "";
-  $("post-content").value = row.content || "";
+  edSetHtml(row.content || "");
   $("post-form-title").textContent = "모임 기록 수정";
   $("post-form-mode").textContent = bdDateLabel(row.meeting_date);
   $("post-cancel").classList.remove("hide");
   $("post-save").textContent = "수정 저장";
   $("post-err").textContent = "";
-  bdAutoGrow();
   const form = $("post-form");
   if (form && form.scrollIntoView) {
     try { form.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {}
@@ -1158,10 +1390,10 @@ async function bdSave(e) {
   const post = {
     meeting_date: $("post-date").value,
     attendance: $("post-attendance").value.trim(),
-    content: $("post-content").value
+    content: edGetHtml()
   };
   if (!post.meeting_date) { $("post-err").textContent = "모임 날짜를 넣어 주세요."; return; }
-  if (!post.content.trim()) {
+  if (!edText()) {
     $("post-err").textContent = "모임 내용을 넣어 주세요.";
     $("post-content").focus();
     return;
@@ -1204,7 +1436,7 @@ async function bdDelete(id) {
 function bdBind() {
   $("post-form").addEventListener("submit", bdSave);
   $("post-cancel").addEventListener("click", () => { bdResetForm(); });
-  $("post-content").addEventListener("input", bdAutoGrow);
+  edInit();
 
   $("post-list").addEventListener("click", e => {
     const card = e.target.closest(".post-card[data-id]");
