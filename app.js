@@ -463,7 +463,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
    (repo에는 URL·key 평문 금지 — ledger-api.js 머리말 참고)
    ═════════════════════════════════════════════ */
 const LG_COLORS = ["#6a4cb0","#8e74cc","#b7a6e0","#e0a05c","#5fa89a","#c4718d","#7aa7d8","#c2ae63","#9b8ad1","#7fa87f"];
-const LG_CATS = ["식비","교통","생활","쇼핑","의료","교육","주거","통신","여가","기타"];
+const LG_CATS = ["식비","회비","교통","생활","쇼핑","기타"];
 const LG_PAYS = ["카드","현금","계좌이체","간편결제"];
 
 const LG = {
@@ -636,11 +636,13 @@ function lgRenderCats() {
 }
 
 function lgRenderCatOptions() {
-  const set = new Set();
-  LG.rows.forEach(r => set.add((r.category || "").trim() || "미분류"));
-  LG_CATS.forEach(c => set.add(c));
-  if (LG.cat) set.add(LG.cat);
-  const list = Array.from(set).sort((a, b) => a.localeCompare(b, "ko"));
+  /* 기본 분류는 정해진 순서대로 먼저 두고, 지난 기록에 남아 있는 다른 분류는 뒤에 덧붙여
+     목록·집계에서 빠지지 않게 합니다. */
+  const extra = new Set();
+  LG.rows.forEach(r => extra.add((r.category || "").trim() || "미분류"));
+  if (LG.cat) extra.add(LG.cat);
+  LG_CATS.forEach(c => extra.delete(c));
+  const list = LG_CATS.concat(Array.from(extra).sort((a, b) => a.localeCompare(b, "ko")));
   $("cat-filter").innerHTML = '<option value="">분류 전체</option>' +
     list.map(c => '<option value="' + lgEsc(c) + '">' + lgEsc(c) + "</option>").join("");
   const keep = LG.cat && list.indexOf(LG.cat) >= 0 ? LG.cat : "";
@@ -715,7 +717,8 @@ function lgFillChoices() {
   const payList = Array.from(pays);
   $("cat-list").innerHTML = catList.map(c => '<option value="' + lgEsc(c) + '"></option>').join("");
   $("pay-list").innerHTML = payList.map(p => '<option value="' + lgEsc(p) + '"></option>').join("");
-  $("cat-chips").innerHTML = catList.slice(0, 10).map(c => '<button type="button" data-cat="' + lgEsc(c) + '">' + lgEsc(c) + "</button>").join("");
+  /* 기본 분류는 모두 칩으로 보여 줍니다(넘치면 가로로 넘겨 보기). */
+  $("cat-chips").innerHTML = LG_CATS.map(c => '<button type="button" data-cat="' + lgEsc(c) + '">' + lgEsc(c) + "</button>").join("");
   $("pay-chips").innerHTML = payList.map(p => '<button type="button" data-pay="' + lgEsc(p) + '">' + lgEsc(p) + "</button>").join("");
   lgSyncChips();
 }
