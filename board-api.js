@@ -152,10 +152,10 @@
   }
 
   function cleanStyleValue(prop, value) {
-    var v = String(value == null ? "" : value).trim().slice(0, 120);
+    var v = String(value == null ? "" : value).trim().slice(0, 160);
     if (!v) return "";
     if (prop === "font-family") {
-      return /^[A-Za-z0-9 _,'\"\-]{1,120}$/.test(v) ? v : "";
+      return /^[A-Za-z0-9 _,'\"\-\uAC00-\uD7A3]{1,160}$/.test(v) ? v : "";
     }
     if (prop === "font-size") {
       var m = /^(\d{1,2}(?:\.\d)?)px$/i.exec(v);
@@ -225,7 +225,7 @@
         var color = cleanColor(node.getAttribute("color") || "");
         if (color) decl.push("color: " + color);
         var face = String(node.getAttribute("face") || "");
-        if (face && /^[A-Za-z0-9 _,'\"\-]{1,120}$/.test(face)) decl.push("font-family: " + face);
+        if (face && /^[A-Za-z0-9 _,'\"\-\uAC00-\uD7A3]{1,160}$/.test(face)) decl.push("font-family: " + face);
         var size = String(node.getAttribute("size") || "");
         if (HTML_SIZE_MAP[size]) decl.push("font-size: " + HTML_SIZE_MAP[size]);
         var fontStyle = cleanStyle(node.getAttribute("style") || "");

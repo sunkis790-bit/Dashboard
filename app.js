@@ -1020,9 +1020,9 @@ function bdDateLabel(iso) {
    마지막 선택 위치(edRange)를 기억했다가 되살립니다. */
 const ED_FONTS = {
   gothic: "sans-serif",
-  myeongjo: '"Nanum Myeongjo", "Noto Serif KR", serif',
-  round: '"SF Pro Rounded", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif',
-  mono: 'ui-monospace, "Droid Sans Mono", "Courier New", monospace'
+  myeongjo: '"Nanum Myeongjo", "Noto Serif KR", "Noto Serif CJK KR", "AppleMyungjo", Batang, 바탕, serif',
+  round: '"SF Pro Rounded", "Nanum Round", "Noto Sans Rounded", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif',
+  mono: 'ui-monospace, "Droid Sans Mono", "Nanum Gothic Coding", "Courier New", monospace'
 };
 const ED_DEFAULT_SIZE = 15;
 const ED = { bound: false, range: null };
